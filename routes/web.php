@@ -2,32 +2,40 @@
 
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\KunjunganController;
-use App\Models\Kunjungan;
+use App\Http\Controllers\LayananController;
 use Illuminate\Support\Facades\Route;
 
 // Halaman utama - form Buku Tamu (tanpa login, buat tamu scan QR)
 Route::get('/', [KunjunganController::class, 'index'])->name('kunjungan.form');
 Route::post('/kunjungan', [KunjunganController::class, 'store'])->name('kunjungan.store');
 
-Route::get('/dashboard', function () {
-    $totalKunjungan = Kunjungan::count();
-    $kunjunganHariIni = Kunjungan::whereDate('created_at', today())->count();
+// Papan Antrian - publik, buat ditampilkan di layar ruang tunggu
+Route::get('/papan-antrian', [KunjunganController::class, 'papanAntrian'])->name('papan.antrian');
 
-    return view('dashboard', compact('totalKunjungan', 'kunjunganHariIni'));
-})->middleware(['auth', 'verified'])->name('dashboard');
+Route::get('/dashboard', [KunjunganController::class, 'dashboard'])
+    ->middleware(['auth', 'verified'])
+    ->name('dashboard');
 
 Route::middleware('auth')->group(function () {
+    Route::post('/antrian/{kunjungan}/panggil', [KunjunganController::class, 'panggil'])->name('kunjungan.panggil');
+    Route::post('/antrian/{kunjungan}/proses', [KunjunganController::class, 'proses'])->name('kunjungan.proses');
+    Route::post('/antrian/{kunjungan}/selesai', [KunjunganController::class, 'selesai'])->name('kunjungan.selesai');
+
     Route::get('/daftar-kunjungan', [KunjunganController::class, 'daftar'])->name('kunjungan.daftar');
     Route::get('/export-excel', [KunjunganController::class, 'exportExcel'])->name('kunjungan.export.excel');
     Route::get('/export-pdf', [KunjunganController::class, 'exportPdf'])->name('kunjungan.export.pdf');
 
-    // CRUD admin - sengaja pakai prefix /data-kunjungan (beda dari /kunjungan
-    // yang dipakai form publik) supaya tidak bentrok rute-nya
     Route::get('/data-kunjungan/create', [KunjunganController::class, 'create'])->name('kunjungan.create');
     Route::post('/data-kunjungan', [KunjunganController::class, 'storeAdmin'])->name('kunjungan.store.admin');
     Route::get('/data-kunjungan/{kunjungan}/edit', [KunjunganController::class, 'edit'])->name('kunjungan.edit');
     Route::put('/data-kunjungan/{kunjungan}', [KunjunganController::class, 'update'])->name('kunjungan.update');
     Route::delete('/data-kunjungan/{kunjungan}', [KunjunganController::class, 'destroy'])->name('kunjungan.destroy');
+
+    Route::get('/kelola-layanan', [LayananController::class, 'index'])->name('layanan.index');
+    Route::post('/kelola-layanan', [LayananController::class, 'store'])->name('layanan.store');
+    Route::get('/kelola-layanan/{layanan}/edit', [LayananController::class, 'edit'])->name('layanan.edit');
+    Route::put('/kelola-layanan/{layanan}', [LayananController::class, 'update'])->name('layanan.update');
+    Route::delete('/kelola-layanan/{layanan}', [LayananController::class, 'destroy'])->name('layanan.destroy');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
